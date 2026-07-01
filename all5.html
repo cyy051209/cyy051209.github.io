@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>致命跨越 · 地图终极修复版</title>
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Flourish -->
+    <script src="https://public.flourish.studio/resources/embed.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <style>
+        /* ---------- Reset & Base ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            scroll-behavior: smooth;
+            scroll-snap-type: y mandatory;
+            overflow-y: scroll;
+            height: 100vh;
+        }
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background: #0a0c12;
+            color: #e9edf2;
+            line-height: 1.5;
+            height: 100vh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0c12;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f97316;
+            border-radius: 4px;
+        }
+
+        .full-section {
+            min-height: 100vh;
+            min-height: 100dvh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 4rem 6rem;
+            position: relative;
+            scroll-snap-align: start;
+            overflow: hidden;
+        }
+        @media (max-width: 1024px) {
+            .full-section {
+                padding: 3rem 3rem;
+            }
+        }
+        @media (max-width: 640px) {
+            .full-section {
+                padding: 2rem 1.5rem;
+                min-height: auto;
+                scroll-snap-align: none;
+            }
+            html {
+                scroll-snap-type: none;
+            }
+            body {
+                height: auto;
+                overflow-y: auto;
+            }
+        }
+
+        /* ---------- Typography ---------- */
+        .section-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: #f97316;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        .section-title-medium {
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 1rem;
+        }
+        .section-desc {
+            font-size: 1.1rem;
+            color: #9ca3af;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        /* ---------- Hero (保持不变) ---------- */
+        .hero {
+            background: radial-gradient(circle at 30% 20%, #1a1f2e, #05070c);
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .hero .hero-badge {
+            display: inline-block;
+            background: rgba(249, 115, 22, 0.15);
+            border: 1px solid #f97316;
+            border-radius: 60px;
+            padding: 0.3rem 1.2rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            color: #f97316;
+            margin-bottom: 1.5rem;
+        }
+        .hero h1 {
+            font-size: clamp(3rem, 10vw, 6rem);
+            font-weight: 800;
+            line-height: 1;
+            background: linear-gradient(135deg, #ffedd5, #f97316, #ffb347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        .hero .hero-sub {
+            font-size: clamp(1.2rem, 2vw, 1.8rem);
+            color: #d1d5db;
+            margin-bottom: 2rem;
+            font-weight: 300;
+        }
+        .hero-stats {
+            display: flex;
+            gap: 2.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            background: rgba(10, 12, 18, 0.6);
+            backdrop-filter: blur(8px);
+            border-radius: 80px;
+            padding: 0.8rem 2.5rem;
+            border: 1px solid #2a2e3f;
+        }
+        .hero-stats span {
+            font-size: 0.9rem;
+            color: #9ca3af;
+        }
+        .hero-stats strong {
+            color: #f97316;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        .hero-scroll {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #5a5e73;
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(-8px);
+            }
+        }
+        @media (max-width: 640px) {
+            .hero-stats {
+                gap: 1rem;
+                padding: 0.6rem 1.2rem;
+                border-radius: 40px;
+            }
+            .hero-stats span {
+                font-size: 0.7rem;
+            }
+            .hero-scroll {
+                display: none;
+            }
+        }
+
+        /* ---------- 传播机制 ---------- */
+        .mechanism-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .mech-card {
+            background: rgba(16, 19, 31, 0.8);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            border: 1px solid #2a2e3f;
+            padding: 2rem 1.8rem;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .mech-card:hover {
+            border-color: #f97316;
+            transform: translateY(-6px);
+            box-shadow: 0 12px 30px rgba(249, 115, 22, 0.08);
+        }
+        .mech-card .step-num {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: rgba(249, 115, 22, 0.25);
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+        .mech-card h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.4rem;
+        }
+        .mech-card p {
+            color: #9ca3af;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        @media (max-width: 768px) {
+            .mechanism-grid {
+                grid-template-columns: 1fr;
+                gap: 1.2rem;
+            }
+        }
+
+        /* ========== 地图区块 - 终极 Flex 修复 ========== */
+        .map-full {
+            padding: 0 !important;
+            background: #05070c;
+            position: relative;
+            min-height: 100vh;
+            min-height: 100dvh;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #fullMap {
+            flex: 1;
+            width: 100%;
+            z-index: 1;
+            background: #0a0c12;
+            /* 移除绝对定位，由 flex 撑开 */
+        }
+
+        /* 覆盖层 (左下) */
+        .map-overlay {
+            position: absolute;
+            bottom: 3rem;
+            left: 3rem;
+            z-index: 10;
+            background: rgba(10, 12, 18, 0.8);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 1.5rem 2rem;
+            border: 1px solid #2a2e3f;
+            max-width: 320px;
+            pointer-events: none;
+        }
+        .map-overlay h3 {
+            font-size: 1rem;
+            color: #f97316;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+        .map-overlay p {
+            font-size: 0.8rem;
+            color: #9ca3af;
+            margin: 0;
+        }
+        .map-overlay .map-stats {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 0.6rem;
+        }
+        .map-overlay .map-stats span {
+            font-size: 0.75rem;
+            color: #d1d5db;
+        }
+        .map-overlay .map-stats strong {
+            color: #f97316;
+            font-size: 1rem;
+        }
+        @media (max-width: 768px) {
+            .map-overlay {
+                bottom: 1.5rem;
+                left: 1.5rem;
+                right: 1.5rem;
+                max-width: none;
+                padding: 1rem 1.2rem;
+            }
+            .map-overlay .map-stats {
+                gap: 0.8rem;
+                flex-wrap: wrap;
+            }
+        }
+
+        /* 疾病列表 (右上) */
+        .map-disease-list {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            z-index: 10;
+            background: rgba(10, 12, 18, 0.8);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid #2a2e3f;
+            padding: 1rem 1.2rem;
+            max-height: 70vh;
+            overflow-y: auto;
+            width: 260px;
+            pointer-events: auto;
+        }
+        .map-disease-list::-webkit-scrollbar {
+            width: 3px;
+        }
+        .map-disease-list::-webkit-scrollbar-thumb {
+            background: #f97316;
+            border-radius: 4px;
+        }
+        .map-disease-list .list-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid #2a2e3f;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: 0.1s;
+        }
+        .map-disease-list .list-item:last-child {
+            border-bottom: none;
+        }
+        .map-disease-list .list-item:hover {
+            color: #f97316;
+        }
+        .map-disease-list .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .map-disease-list .list-item .name {
+            flex: 1;
+            color: #e9edf2;
+        }
+        .map-disease-list .list-item .year {
+            color: #5a5e73;
+            font-size: 0.65rem;
+        }
+        @media (max-width: 768px) {
+            .map-disease-list {
+                top: 1rem;
+                right: 1rem;
+                width: 180px;
+                padding: 0.6rem 0.8rem;
+                max-height: 40vh;
+            }
+            .map-disease-list .list-item {
+                font-size: 0.65rem;
+                padding: 0.2rem 0;
+            }
+        }
+
+        /* 手动刷新按钮 */
+        .map-reload-btn {
+            position: absolute;
+            bottom: 6rem;
+            right: 2rem;
+            z-index: 20;
+            background: rgba(249, 115, 22, 0.9);
+            border: none;
+            color: #0a0c12;
+            font-weight: 700;
+            padding: 0.5rem 1rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 16px rgba(249, 115, 22, 0.3);
+            transition: 0.2s;
+            pointer-events: auto;
+        }
+        .map-reload-btn:hover {
+            background: #ffb347;
+            transform: scale(1.05);
+        }
+        @media (max-width: 768px) {
+            .map-reload-btn {
+                bottom: 5rem;
+                right: 1rem;
+                padding: 0.3rem 0.8rem;
+                font-size: 0.6rem;
+            }
+        }
+
+        /* ---------- 其他模块 (宿主/Flourish/预防) 沿用之前样式 ---------- */
+        .host-insight-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin-top: 1.5rem;
+        }
+        .host-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 1.2rem;
+        }
+        .host-card-item {
+            background: rgba(16, 19, 31, 0.6);
+            backdrop-filter: blur(4px);
+            border-radius: 24px;
+            border: 1px solid #2a2e3f;
+            padding: 1.2rem 0.8rem;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .host-card-item:hover {
+            border-color: #f97316;
+        }
+        .host-card-item .icon {
+            font-size: 2.2rem;
+            display: block;
+        }
+        .host-card-item .count {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #f97316;
+        }
+        .host-card-item .label {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .insight-text {
+            background: rgba(16, 19, 31, 0.4);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            border: 1px solid #2a2e3f;
+            padding: 2rem;
+        }
+        .insight-text h4 {
+            color: #f97316;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        .insight-text ul {
+            list-style: none;
+            padding: 0;
+        }
+        .insight-text ul li {
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #2a2e3f;
+            font-size: 0.9rem;
+            color: #d1d5db;
+        }
+        .insight-text ul li:last-child {
+            border-bottom: none;
+        }
+        .insight-text ul li::before {
+            content: "▸ ";
+            color: #f97316;
+            font-weight: 700;
+        }
+        @media (max-width: 768px) {
+            .host-insight-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .host-cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+        }
+
+        .flourish-wrap {
+            background: rgba(11, 15, 23, 0.6);
+            border-radius: 32px;
+            border: 1px solid #2a2e3f;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            overflow: hidden;
+        }
+        .flourish-wrap .flourish-embed {
+            width: 100%;
+            min-height: 400px;
+        }
+
+        .prevention-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin-top: 1.5rem;
+        }
+        .prevention-left .step-card {
+            background: rgba(16, 19, 31, 0.6);
+            backdrop-filter: blur(4px);
+            border-radius: 20px;
+            border: 1px solid #2a2e3f;
+            margin-bottom: 0.8rem;
+            overflow: hidden;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .prevention-left .step-card:hover {
+            border-color: #f97316;
+        }
+        .prevention-left .step-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 0.8rem 1.2rem;
+            user-select: none;
+        }
+        .prevention-left .step-number {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            background: #f97316;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: #0a0c12;
+        }
+        .prevention-left .step-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            flex: 1;
+            color: #ffffff;
+        }
+        .prevention-left .step-toggle {
+            font-size: 1.2rem;
+            color: #5a5e73;
+            transition: transform 0.25s;
+        }
+        .prevention-left .step-card.open .step-toggle {
+            transform: rotate(180deg);
+        }
+        .prevention-left .step-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.3s ease;
+            padding: 0 1.2rem;
+            background: rgba(11, 15, 23, 0.3);
+        }
+        .prevention-left .step-card.open .step-detail {
+            max-height: 300px;
+            padding: 0.8rem 1.2rem 1.2rem 1.2rem;
+            border-top: 1px solid #2a2e3f;
+        }
+        .prevention-left .step-detail ul {
+            list-style: none;
+            padding: 0;
+        }
+        .prevention-left .step-detail ul li {
+            padding: 0.3rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            font-size: 0.85rem;
+            color: #d1d5db;
+            line-height: 1.5;
+        }
+        .prevention-left .step-detail ul li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #f97316;
+        }
+        .prevention-right {
+            background: rgba(16, 19, 31, 0.4);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            border: 1px solid #2a2e3f;
+            padding: 2rem;
+        }
+        .prevention-right h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #ffb347;
+            margin-bottom: 1rem;
+        }
+        .progress-container {
+            background: #1e2538;
+            border-radius: 40px;
+            height: 6px;
+            margin-bottom: 0.5rem;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f97316, #ffb347);
+            border-radius: 40px;
+            transition: width 0.3s;
+        }
+        .progress-text {
+            text-align: right;
+            font-size: 0.75rem;
+            color: #9ca3af;
+            margin-bottom: 1.2rem;
+        }
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #2a2e3f;
+            cursor: pointer;
+        }
+        .check-item:last-child {
+            border-bottom: none;
+        }
+        .check-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #f97316;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .check-item label {
+            font-size: 0.85rem;
+            cursor: pointer;
+            flex: 1;
+            color: #e9edf2;
+        }
+        .check-item.checked label {
+            text-decoration: line-through;
+            color: #6b7280;
+        }
+        @media (max-width: 768px) {
+            .prevention-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+
+        .reflection-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+        .reflection-card {
+            background: rgba(16, 19, 31, 0.6);
+            backdrop-filter: blur(4px);
+            border-radius: 24px;
+            border: 1px solid #2a2e3f;
+            padding: 1.8rem;
+        }
+        .reflection-card .icon {
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+        }
+        .reflection-card h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.3rem;
+        }
+        .reflection-card p {
+            font-size: 0.85rem;
+            color: #9ca3af;
+            line-height: 1.6;
+        }
+        @media (max-width: 768px) {
+            .reflection-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+        }
+
+        /* ---------- 顶部导航 & 进度条 ---------- */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            background: rgba(10, 12, 18, 0.7);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(42, 46, 63, 0.4);
+            padding: 0.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.7rem;
+            letter-spacing: 0.03em;
+        }
+        .top-nav .brand {
+            color: #f97316;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .top-nav .nav-links {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+        }
+        .top-nav .nav-links a {
+            color: #9ca3af;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .top-nav .nav-links a:hover {
+            color: #f97316;
+        }
+        @media (max-width: 640px) {
+            .top-nav {
+                padding: 0.4rem 1rem;
+                font-size: 0.6rem;
+            }
+            .top-nav .nav-links {
+                gap: 0.6rem;
+            }
+            .top-nav .brand {
+                font-size: 0.7rem;
+            }
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #f97316, #ffb347);
+            width: 0%;
+            z-index: 1001;
+            transition: width 0.1s;
+        }
+
+        /* ---------- 模态框 ---------- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: #0f111a;
+            max-width: 480px;
+            width: 90%;
+            border-radius: 32px;
+            border: 1px solid #f97316;
+            padding: 2rem 2rem 1.8rem;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(249, 115, 22, 0.15);
+        }
+        .modal-box .close {
+            position: absolute;
+            right: 1.2rem;
+            top: 1.2rem;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: #f97316;
+            background: none;
+            border: none;
+            line-height: 1;
+        }
+        .modal-box h2 {
+            font-size: 1.5rem;
+            color: #f97316;
+            margin-bottom: 0.8rem;
+        }
+        .modal-box p {
+            font-size: 1rem;
+            color: #d1d5db;
+            line-height: 1.7;
+        }
+
+        .footer-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem 1.5rem;
+            justify-content: center;
+            padding: 1.5rem 0;
+            border-top: 1px solid #2a2e3f;
+            margin-top: 2rem;
+        }
+        .footer-nav a {
+            color: #9ca3af;
+            text-decoration: none;
+            font-size: 0.8rem;
+            transition: 0.2s;
+            padding: 0.3rem 0.8rem;
+            border-radius: 40px;
+            border: 1px solid transparent;
+        }
+        .footer-nav a:hover {
+            color: #f97316;
+            border-color: #f97316;
+            background: rgba(249, 115, 22, 0.06);
+        }
+        .external-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        .external-links a {
+            background: #1e2538;
+            color: #e9edf2;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            text-decoration: none;
+            font-size: 0.75rem;
+            border: 1px solid #2a2e3f;
+            transition: 0.2s;
+        }
+        .external-links a:hover {
+            border-color: #f97316;
+            background: #2a2e3f;
+        }
+
+        .leaflet-control-attribution {
+            background: rgba(10, 12, 18, 0.7) !important;
+            color: #5a5e73 !important;
+        }
+        .leaflet-popup-content-wrapper {
+            background: #10131f !important;
+            color: #e9edf2 !important;
+            border-radius: 16px !important;
+            border: 1px solid #f97316 !important;
+        }
+        .leaflet-popup-tip {
+            background: #10131f !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-bar" id="progressBar"></div>
+
+    <nav class="top-nav" id="topNav">
+        <span class="brand">🦠 致命跨越</span>
+        <div class="nav-links">
+            <a href="#hero">首页</a>
+            <a href="#mechanism">传播</a>
+            <a href="#map">地图</a>
+            <a href="#host">宿主</a>
+            <a href="#flourish">数据</a>
+            <a href="#prevention">预防</a>
+        </div>
+    </nav>
+
+    <!-- ========== HERO ========== -->
+    <section class="full-section hero" id="hero">
+        <div class="hero-badge">2026 · 洪迪厄斯号邮轮事件</div>
+        <h1>致命跨越</h1>
+        <p class="hero-sub">传染病的动物源起</p>
+        <div class="hero-stats">
+            <span>🚢 确诊 <strong>11</strong> 例</span>
+            <span>💀 死亡 <strong>3</strong> 例</span>
+            <span>致死率 <strong>~38%</strong></span>
+            <span>🌍 波及 <strong>23</strong> 国</span>
+        </div>
+        <div class="hero-scroll">↓ 滚动探索</div>
+    </section>
+
+    <!-- ========== 传播机制 ========== -->
+    <section class="full-section" id="mechanism">
+        <div class="section-label">汉坦病毒 · 沉默的跨越</div>
+        <h2 class="section-title-medium">三步致命链</h2>
+        <p class="section-desc">点击卡片查看完整机理 · 自然宿主 → 气溶胶 → 高致死</p>
+        <div class="mechanism-grid">
+            <div class="mech-card" data-step="1">
+                <div class="step-num">01</div>
+                <h3>自然宿主</h3>
+                <p>啮齿动物（鹿鼠/田鼠）长期无症状携带，病毒在宿主体内完美共存。</p>
+            </div>
+            <div class="mech-card" data-step="2">
+                <div class="step-num">02</div>
+                <h3>气溶胶吸入</h3>
+                <p>尿液/粪便干燥后形成含病毒气溶胶，人类吸入即感染，密闭空间高危。</p>
+            </div>
+            <div class="mech-card" data-step="3">
+                <div class="step-num">03</div>
+                <h3>高致死率</h3>
+                <p>潜伏1~8周，流感样症状迅速进展为肺水肿或肾衰竭，病死率36-40%。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== 全屏地图 (终极修复版) ========== -->
+    <section class="full-section map-full" id="map">
+        <!-- 地图容器 -->
+        <div id="fullMap"></div>
+
+        <!-- 手动刷新按钮 -->
+        <button class="map-reload-btn" id="reloadMapBtn">🗺️ 重新加载地图</button>
+
+        <!-- 覆盖层 -->
+        <div class="map-overlay">
+            <h3>🗺️ 千年溯源</h3>
+            <p>16 种重大人畜共患病 · 起源地标注</p>
+            <div class="map-stats">
+                <span>🦇 蝙蝠 <strong>5</strong></span>
+                <span>🐀 啮齿 <strong>3</strong></span>
+                <span>🐔 禽类 <strong>1</strong></span>
+            </div>
+        </div>
+
+        <!-- 疾病列表 -->
+        <div class="map-disease-list" id="diseaseListContainer"></div>
+    </section>
+
+    <!-- ========== 宿主归类 ========== -->
+    <section class="full-section" id="host">
+        <div class="section-label">宿主类群 · 风险图谱</div>
+        <h2 class="section-title-medium">病毒从哪里来？</h2>
+        <div class="host-insight-grid">
+            <div>
+                <div class="host-cards-grid" id="hostCardsGrid"></div>
+            </div>
+            <div class="insight-text">
+                <h4>📌 规律洞察</h4>
+                <ul>
+                    <li>蝙蝠是“移动病毒库”：SARS、MERS、埃博拉、尼帕、COVID-19（疑似）</li>
+                    <li>啮齿动物驱动千年灾难：鼠疫、汉坦病毒</li>
+                    <li>禽类流感持续潜在大流行风险</li>
+                    <li>全球 &gt;60% 人类传染病为人畜共患 (One Health 核心议题)</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== Flourish ========== -->
+    <section class="full-section" id="flourish">
+        <div class="section-label">深度数据 · 交互可视化</div>
+        <h2 class="section-title-medium">汉坦病毒档案</h2>
+        <div class="flourish-wrap">
+            <div class="flourish-embed flourish-cards" data-src="visualisation/29347852">
+                <script src="https://public.flourish.studio/resources/embed.js"></script>
+                <noscript><img src="https://public.flourish.studio/visualisation/29347852/thumbnail" width="100%" alt="汉坦病毒档案" /></noscript>
+            </div>
+        </div>
+        <div style="margin-top: 2rem;">
+            <div class="section-label" style="margin-bottom:0.5rem;">病毒溯源归类</div>
+            <div class="flourish-wrap">
+                <div class="flourish-embed flourish-cards" data-src="visualisation/29346601">
+                    <script src="https://public.flourish.studio/resources/embed.js"></script>
+                    <noscript><img src="https://public.flourish.studio/visualisation/29346601/thumbnail" width="100%" alt="病毒溯源归类" /></noscript>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== 预防指南 ========== -->
+    <section class="full-section" id="prevention">
+        <div class="section-label">保护自己 · 阻断传播</div>
+        <h2 class="section-title-medium">🧹 预防汉坦病毒</h2>
+        <div class="prevention-grid">
+            <div class="prevention-left">
+                <div class="step-card open" data-step="1">
+                    <div class="step-header">
+                        <span class="step-number">1</span>
+                        <span class="step-title">避免接触鼠类及排泄物</span>
+                        <span class="step-toggle">▾</span>
+                    </div>
+                    <div class="step-detail">
+                        <ul>
+                            <li>远离鼠类栖息地（谷仓、柴堆、垃圾场等），避免直接接触活鼠或死鼠。</li>
+                            <li>封堵家中孔洞、管道缝隙，防止鼠类进入室内。</li>
+                            <li>食物储存于密封容器，及时清理厨余垃圾，断绝鼠类食源。</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step-card" data-step="2">
+                    <div class="step-header">
+                        <span class="step-number">2</span>
+                        <span class="step-title">安全清洁 · 湿式消毒</span>
+                        <span class="step-toggle">▾</span>
+                    </div>
+                    <div class="step-detail">
+                        <ul>
+                            <li>清洁前先通风至少30分钟，避免扬尘。</li>
+                            <li>用消毒液（如稀释漂白水）或洗涤剂湿润地面、台面，再用拖把/抹布清理，<strong>切勿干扫或吸尘</strong>。</li>
+                            <li>被鼠类污染的物品（如衣物、床单）应先用消毒液浸泡后再常规清洗。</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step-card" data-step="3">
+                    <div class="step-header">
+                        <span class="step-number">3</span>
+                        <span class="step-title">个人防护装备 (PPE)</span>
+                        <span class="step-toggle">▾</span>
+                    </div>
+                    <div class="step-detail">
+                        <ul>
+                            <li>清理鼠类活动区域时，佩戴 <strong>N95 或更高级别口罩</strong>，防止吸入气溶胶。</li>
+                            <li>戴上橡胶/丁腈手套，避免直接接触污染物。</li>
+                            <li>穿长袖长裤及靴子，减少皮肤暴露；工作后彻底洗手。</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step-card" data-step="4">
+                    <div class="step-header">
+                        <span class="step-number">4</span>
+                        <span class="step-title">露营/野外活动须知</span>
+                        <span class="step-toggle">▾</span>
+                    </div>
+                    <div class="step-detail">
+                        <ul>
+                            <li>露营时帐篷应远离鼠洞、鼠粪堆积处。</li>
+                            <li>食物及垃圾密封存放，避免吸引啮齿动物。</li>
+                            <li>进入废弃棚屋或洞穴前先充分通风，佩戴防尘口罩。</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step-card" data-step="5">
+                    <div class="step-header">
+                        <span class="step-number">5</span>
+                        <span class="step-title">及时就医与监测</span>
+                        <span class="step-toggle">▾</span>
+                    </div>
+                    <div class="step-detail">
+                        <ul>
+                            <li>若接触鼠类后出现发热、头痛、肌肉痛或呼吸困难，及时就医并告知暴露史。</li>
+                            <li>潜伏期可达1~8周，即使无症状也需留意自身状况。</li>
+                            <li>目前尚无疫苗，早诊断、早支持治疗可显著降低病死率。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="prevention-right">
+                <h3>✅ 防护自检清单</h3>
+                <div class="progress-container">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">0 / 5 项已完成</div>
+                <div id="checklistItems">
+                    <div class="check-item" data-check="1">
+                        <input type="checkbox" id="chk1" />
+                        <label for="chk1">我已检查并封堵了家中鼠类可能进入的孔洞</label>
+                    </div>
+                    <div class="check-item" data-check="2">
+                        <input type="checkbox" id="chk2" />
+                        <label for="chk2">我确保食物储存在密封容器中，垃圾及时清理</label>
+                    </div>
+                    <div class="check-item" data-check="3">
+                        <input type="checkbox" id="chk3" />
+                        <label for="chk3">我了解清洁时应先通风、湿式消毒，绝不干扫</label>
+                    </div>
+                    <div class="check-item" data-check="4">
+                        <input type="checkbox" id="chk4" />
+                        <label for="chk4">我备有 N95 口罩和手套，用于可能接触鼠类的场景</label>
+                    </div>
+                    <div class="check-item" data-check="5">
+                        <input type="checkbox" id="chk5" />
+                        <label for="chk5">我知晓汉坦病毒潜伏期及初期症状，必要时会及时就医</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== 反思 ========== -->
+    <section class="full-section" id="reflection">
+        <div class="section-label">从历史到未来</div>
+        <h2 class="section-title-medium">同一健康 · 全球行动</h2>
+        <div class="reflection-grid">
+            <div class="reflection-card">
+                <div class="icon">🌍</div>
+                <h4>One Health 行动</h4>
+                <p>人类健康、动物健康与环境健康不可分割。WHO 2026年倡议加强野生动物监测。</p>
+            </div>
+            <div class="reflection-card">
+                <div class="icon">🧪</div>
+                <h4>全球化风险</h4>
+                <p>一艘邮轮上的汉坦病毒可波及23国；新发传染病无国界，需要国际协同预警。</p>
+            </div>
+            <div class="reflection-card">
+                <div class="icon">📜</div>
+                <h4>数据可信度</h4>
+                <p>基于 WHO、CDC、Our World in Data、UNAIDS 及历史流行病学著作。起源坐标为合理估算。</p>
+            </div>
+        </div>
+
+        <div class="footer-nav">
+            <a href="#hero">📰 新闻事件</a>
+            <a href="#mechanism">🐀 传播机制</a>
+            <a href="#map">🗺️ 病毒地图</a>
+            <a href="#host">🧬 宿主归类</a>
+            <a href="#flourish">📊 数据可视化</a>
+            <a href="#prevention">🧹 预防指南</a>
+        </div>
+        <div class="external-links">
+            <a href="https://www.who.int/news-room/fact-sheets/detail/hantavirus" target="_blank">WHO 汉坦病毒实况</a>
+            <a href="https://www.cdc.gov/hantavirus/index.html" target="_blank">美国 CDC 预防</a>
+            <a href="https://www.ecdc.europa.eu/en/hantavirus-infection" target="_blank">欧洲 CDC 信息</a>
+        </div>
+        <div style="text-align: center; margin-top: 2rem; font-size: 0.6rem; color: #5a5e73;">
+            整合六大模块 · 地图终极修复版 · 支持手动刷新
+        </div>
+    </section>
+
+    <!-- ========== 模态框 ========== -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <button class="close" id="modalClose">&times;</button>
+            <h2 id="modalTitle">标题</h2>
+            <p id="modalBody">内容</p>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        // 1. 疾病数据集
+        // ================================================================
+        const diseases = [
+            { id: "plague_justinian", name: "查士丁尼瘟疫", hostCat: "啮齿动物", icon: "🐀", year: "541-750年", lat: 36.85,
+                lng: 10.22, mortality: "40-60%", death: "2500万-1亿", desc: "拜占庭帝国衰落" },
+            { id: "black_death", name: "黑死病", hostCat: "啮齿动物", icon: "🐀", year: "1346-1353", lat: 43.0, lng: 65.0,
+                mortality: "30-60%", death: "7500万-2亿", desc: "欧洲人口锐减" },
+            { id: "smallpox", name: "天花", hostCat: "人际传播", icon: "👤", year: "1520-1979", lat: 19.43, lng: -99.13,
+                mortality: "30%", death: "3-5亿", desc: "1980年根除" },
+            { id: "cholera", name: "第七次霍乱", hostCat: "环境污染", icon: "💧", year: "1961-至今", lat: -2.5, lng: 121.0,
+                mortality: "25-50%", death: "每年数万", desc: "持续大流行" },
+            { id: "hiv", name: "HIV/AIDS", hostCat: "灵长类", icon: "🐒", year: "1981-至今", lat: -0.23, lng: 29.22,
+                mortality: "≈100%", death: "超4000万", desc: "全球公共卫生挑战" },
+            { id: "hantavirus", name: "汉坦病毒(HPS)", hostCat: "啮齿动物", icon: "🐀", year: "1993-至今", lat: 36.73,
+                lng: -108.21, mortality: "36-38%", death: "累计约800例", desc: "邮轮2026新暴发" },
+            { id: "nipah", name: "尼帕病毒", hostCat: "蝙蝠", icon: "🦇", year: "1998-至今", lat: 3.14, lng: 101.69,
+                mortality: "40-75%", death: "超600例", desc: "Disease X" },
+            { id: "sars", name: "SARS", hostCat: "蝙蝠", icon: "🦇", year: "2002-2003", lat: 23.13, lng: 113.26,
+                mortality: "9.6%", death: "774人", desc: "冠状病毒预警" },
+            { id: "h5n1", name: "H5N1禽流感", hostCat: "禽类", icon: "🐔", year: "1997-至今", lat: 22.32, lng: 114.17,
+                mortality: "52%", death: "超450人", desc: "高致病性" },
+            { id: "ebola", name: "埃博拉(西非)", hostCat: "蝙蝠", icon: "🦇", year: "2014-2016", lat: 8.0, lng: -10.0,
+                mortality: "约50%", death: "11325人", desc: "医疗体系崩溃" },
+            { id: "zika", name: "寨卡病毒", hostCat: "灵长类", icon: "🐒", year: "2015-2016", lat: -23.55, lng: -46.63,
+                mortality: "<0.1%", death: "小头畸形数千", desc: "蚊媒" },
+            { id: "mers", name: "MERS", hostCat: "家畜", icon: "🐪", year: "2012-至今", lat: 24.71, lng: 46.68,
+                mortality: "34%", death: "超860人", desc: "骆驼中间宿主" },
+            { id: "covid19", name: "COVID-19", hostCat: "蝙蝠", icon: "🦇", year: "2019-2023", lat: 30.59, lng: 114.31,
+                mortality: "1-3%", death: "超700万", desc: "全球大流行" },
+            { id: "rabies", name: "狂犬病", hostCat: "家畜", icon: "🐕", year: "古代-至今", lat: 30.0, lng: 31.0,
+                mortality: "99.9%", death: "每年约5.9万", desc: "暴露后疫苗可防" },
+            { id: "malaria", name: "疟疾", hostCat: "蚊媒", icon: "🦟", year: "古代-至今", lat: -5.0, lng: 35.0,
+                mortality: "0.3%", death: "每年62.7万", desc: "蚊媒传染病之首" },
+            { id: "dengue", name: "登革热", hostCat: "蚊媒", icon: "🦟", year: "1950-至今", lat: 13.76, lng: 100.50,
+                mortality: "1-5%", death: "每年约4-6万", desc: "气候敏感" }
+        ];
+
+        const catColors = {
+            "啮齿动物": "#f97316",
+            "蝙蝠": "#f39c12",
+            "灵长类": "#27ae60",
+            "家畜": "#8e44ad",
+            "禽类": "#e67e22",
+            "蚊媒": "#c0392b",
+            "人际传播": "#2980b9",
+            "环境污染": "#16a085"
+        };
+
+        // ================================================================
+        // 2. 地图初始化 (终极稳健版)
+        // ================================================================
+        const map = L.map('fullMap', { zoomControl: false }).setView([20, 10], 2);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
+        }).addTo(map);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        const markersLayer = L.layerGroup().addTo(map);
+
+        diseases.forEach(d => {
+            const color = catColors[d.hostCat] || '#f97316';
+            const marker = L.circleMarker([d.lat, d.lng], {
+                radius: 6,
+                fillColor: color,
+                color: '#fff',
+                weight: 1,
+                fillOpacity: 0.9
+            }).bindPopup(`
+                    <b>${d.icon} ${d.name}</b><br>
+                    📅 ${d.year}<br>
+                    🐾 宿主: ${d.hostCat}<br>
+                    💀 ${d.mortality}<br>
+                    👥 ${d.death}
+                `);
+            marker.addTo(markersLayer);
+        });
+
+        // 强制刷新函数
+        function forceResizeMap() {
+            map.invalidateSize({ pan: false });
+        }
+
+        // 1) 页面加载完成后强制刷新
+        window.addEventListener('load', function() {
+            setTimeout(forceResizeMap, 200);
+            setTimeout(forceResizeMap, 600);
+        });
+
+        // 2) 使用 ResizeObserver 监听容器变化
+        const mapContainer = document.getElementById('fullMap');
+        if (window.ResizeObserver) {
+            const resizeObserver = new ResizeObserver(() => {
+                forceResizeMap();
+            });
+            resizeObserver.observe(mapContainer);
+        }
+
+        // 3) 窗口大小变化时刷新
+        window.addEventListener('resize', forceResizeMap);
+
+        // 4) 手动刷新按钮
+        document.getElementById('reloadMapBtn').addEventListener('click', function() {
+            forceResizeMap();
+            this.textContent = '✅ 已刷新';
+            setTimeout(() => {
+                this.textContent = '🗺️ 重新加载地图';
+            }, 1500);
+        });
+
+        // ================================================================
+        // 3. 疾病列表 (地图右侧)
+        // ================================================================
+        const listContainer = document.getElementById('diseaseListContainer');
+
+        function renderDiseaseList() {
+            listContainer.innerHTML = diseases.map(d => `
+                    <div class="list-item" data-lat="${d.lat}" data-lng="${d.lng}">
+                        <span class="dot" style="background:${catColors[d.hostCat] || '#f97316'}"></span>
+                        <span class="name">${d.icon} ${d.name}</span>
+                        <span class="year">${d.year}</span>
+                    </div>
+                `).join('');
+
+            listContainer.querySelectorAll('.list-item').forEach(el => {
+                el.addEventListener('click', function() {
+                    const lat = parseFloat(this.dataset.lat);
+                    const lng = parseFloat(this.dataset.lng);
+                    map.flyTo([lat, lng], 5, { duration: 1.2 });
+                    setTimeout(() => {
+                        const marker = markersLayer.getLayers().find(m =>
+                            Math.abs(m.getLatLng().lat - lat) < 0.001 &&
+                            Math.abs(m.getLatLng().lng - lng) < 0.001
+                        );
+                        if (marker) marker.openPopup();
+                    }, 1300);
+                });
+            });
+        }
+        renderDiseaseList();
+
+        // ================================================================
+        // 4. 宿主归类统计
+        // ================================================================
+        const hostCount = {};
+        diseases.forEach(d => { hostCount[d.hostCat] = (hostCount[d.hostCat] || 0) + 1; });
+        const hostGrid = document.getElementById('hostCardsGrid');
+        hostGrid.innerHTML = Object.entries(hostCount).map(([cat, cnt]) => `
+                <div class="host-card-item">
+                    <span class="icon">${diseases.find(d=>d.hostCat===cat)?.icon || '🦠'}</span>
+                    <div class="count">${cnt}</div>
+                    <div class="label">${cat}</div>
+                </div>
+            `).join('');
+
+        // ================================================================
+        // 5. 传播机制模态框
+        // ================================================================
+        const stepDetails = {
+            1: { title: "自然宿主 · 无症状携带", detail: "汉坦病毒携带者主要为啮齿动物（鹿鼠、田鼠），病毒在其体内长期定殖但不引起疾病。目前已识别超过20种可感染人类的汉坦病毒，每种都有特定啮齿宿主。" },
+            2: { title: "传播路径 · 气溶胶吸入", detail: "当沾染受感染鼠类排泄物的灰尘被搅动时，病毒形成气溶胶。人类吸入后病毒进入肺部，开始复制。密闭空间（船舱、谷仓）感染风险剧增。" },
+            3: { title: "症状与疾病进展", detail: "潜伏期1~8周。初期高热、肌痛；HPS（汉坦病毒肺综合征）迅速进展为肺水肿、休克，死亡率30-40%；HFRS（肾综合征出血热）则导致急性肾衰竭。" }
+        };
+
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        const modalClose = document.getElementById('modalClose');
+
+        document.querySelectorAll('.mech-card').forEach(card => {
+            card.addEventListener('click', function() {
+                const step = this.dataset.step;
+                if (step && stepDetails[step]) {
+                    modalTitle.textContent = stepDetails[step].title;
+                    modalBody.textContent = stepDetails[step].detail;
+                    modalOverlay.classList.add('active');
+                }
+            });
+        });
+
+        modalClose.addEventListener('click', () => modalOverlay.classList.remove('active'));
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) modalOverlay.classList.remove('active');
+        });
+
+        // ================================================================
+        // 6. 预防指南 - 步骤折叠 & 清单进度
+        // ================================================================
+        const stepCards = document.querySelectorAll('.step-card');
+        stepCards.forEach(card => {
+            const header = card.querySelector('.step-header');
+            header.addEventListener('click', function(e) {
+                const isOpen = card.classList.contains('open');
+                stepCards.forEach(c => c.classList.remove('open'));
+                if (!isOpen) card.classList.add('open');
+            });
+        });
+
+        const checkboxes = document.querySelectorAll('.check-item input[type="checkbox"]');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const checkItems = document.querySelectorAll('.check-item');
+
+        function updateProgress() {
+            const total = checkboxes.length;
+            let checked = 0;
+            checkboxes.forEach((cb, index) => {
+                if (cb.checked) {
+                    checked++;
+                    checkItems[index].classList.add('checked');
+                } else {
+                    checkItems[index].classList.remove('checked');
+                }
+            });
+            const percent = total === 0 ? 0 : (checked / total) * 100;
+            progressFill.style.width = percent + '%';
+            progressText.textContent = `${checked} / ${total} 项已完成`;
+        }
+
+        checkboxes.forEach(cb => {
+            cb.addEventListener('change', updateProgress);
+        });
+
+        checkItems.forEach(item => {
+            item.addEventListener('click', function(e) {
+                if (e.target.tagName === 'INPUT') return;
+                const cb = this.querySelector('input[type="checkbox"]');
+                if (cb) {
+                    cb.checked = !cb.checked;
+                    cb.dispatchEvent(new Event('change'));
+                }
+            });
+        });
+        updateProgress();
+
+        // ================================================================
+        // 7. 滚动进度条
+        // ================================================================
+        window.addEventListener('scroll', () => {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - window.innerHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById('progressBar').style.width = scrolled + '%';
+        });
+    </script>
+</body>
+</html>
